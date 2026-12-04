@@ -1,0 +1,10 @@
+[user]
+	# Moved user and  email to ~/.gitconfig.local
+[include]
+    path = ~/.gitconfig.local
+[init]
+	defaultBranch = main
+[alias]
+	adog = log --all --decorate --oneline --graph
+[gui]
+	maxfilesdisplayed = 5000
