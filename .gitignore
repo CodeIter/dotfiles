@@ -1,0 +1,39 @@
+# .gitignore
+
+# Ignore everything by default
+*
+
+# Keep the ignore file itself
+!.gitignore
+
+# Re-include directories so git can descend into them
+!.config/
+!.config/fish/
+!.config/fish/functions/
+
+# Tracked dotfiles
+!.bash_logout
+!.bash_profile
+!.bashrc
+!.gitconfig
+!.p10k.zsh
+!.profile
+!.zshenv
+!.zshrc
+!.config/noderc.mjs
+!.config/fish/config.fish
+!.config/fish/fish_plugins
+!.config/fish/functions/nvm.fish
+
+# Local, machine-specific, or private files (never commit)
+*.local
+#.gitconfig.local # covered by *.local
+#.bashrc.local    # covered by *.local
+#.zshrc.local     # covered by *.local
+.config/fish/local.fish
+.env
+.env.*
+*.env
+
+# Keep .env.example
+!.env.example
