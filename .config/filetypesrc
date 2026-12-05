@@ -1,0 +1,6 @@
+[EmbedSettings]
+embed-application/pdf=false
+embed-text/x-shellscript=false
+embed-x-scheme-handler/http=false
+embed-x-scheme-handler/https=false
+embed-x-scheme-handler/www.google.com=false
