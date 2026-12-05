@@ -1,0 +1,14 @@
+[ExtractDialog]
+1366x768 screen: Height=512
+1366x768 screen: Width=910
+
+[General]
+Version=202
+ViewPropsTimestamp=2026,6,2,10,17,21.739
+
+[KFileDialog Settings]
+Places Icons Auto-resize=false
+Places Icons Static Size=22
+
+[MainWindow]
+MenuBar=Disabled
