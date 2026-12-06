@@ -1,0 +1,24 @@
+{
+    "workbench.colorTheme": "Light 2026",
+    "editor.wordWrap": "on",
+    "containers.containerClient": "com.microsoft.visualstudio.containers.podman",
+    "containers.orchestratorClient": "com.microsoft.visualstudio.orchestrators.podmancompose",
+    "telemetry.feedback.enabled": false,
+    "telemetry.editStats.enabled": false,
+    "telemetry.telemetryLevel": "off",
+    "rubyLsp.customRubyCommand": "none",
+    "chat.viewSessions.orientation": "stacked",
+    "[dart]": {
+        "editor.formatOnSave": true,
+        "editor.formatOnType": true,
+        "editor.rulers": [
+            80
+        ],
+        "editor.selectionHighlight": false,
+        "editor.tabCompletion": "onlySnippets",
+        "editor.wordBasedSuggestions": "off"
+    },
+    "claudeCode.preferredLocation": "panel",
+    "editor.tabSize": 2,
+    "editor.stickyTabStops": true
+}
