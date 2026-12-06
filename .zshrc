@@ -31,6 +31,7 @@ if [[ -f /usr/share/doc/pkgfile/command-not-found.zsh ]]; then
 fi
 
 export PATH=~/Projects/shellscript.git/bin:$PATH
+export PATH=~/.local/bin:$PATH
 export PATH=$PATH:~/.local/share/gem/ruby/3.4.0/bin
 export PATH=$PATH:~/go/bin
 export PATH=$PATH:/opt/flutter/bin

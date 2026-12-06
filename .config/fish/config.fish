@@ -26,6 +26,7 @@ if test -f /usr/share/doc/pkgfile/command-not-found.fish
 end
 
 set -gx PATH ~/Projects/shellscript.git/bin $PATH
+set -gx PATH ~/.local/bin $PATH
 set -gx PATH $PATH ~/.local/share/gem/ruby/3.4.0/bin
 set -gx PATH $PATH ~/go/bin
 set -gx PATH $PATH /opt/flutter/bin
