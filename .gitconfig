@@ -1,7 +1,7 @@
 [user]
 	# Moved user and  email to ~/.gitconfig.local
 [include]
-    path = ~/.gitconfig.local
+	path = ~/.gitconfig.local
 [init]
 	defaultBranch = main
 [alias]
