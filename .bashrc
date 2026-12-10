@@ -5,6 +5,19 @@
 # If not running interactively, don't do anything
 [[ $- != *i* ]] && return
 
+# Rotate shell early
+# Weekly schedule: Mon Tue Wed Thu Fri Sat Sun
+# ROTATION_CONFIG must be identical in config.fish, .bashrc and .zshrc
+ROTATION_CONFIG=(fish zsh bash fish zsh bash fish)
+if [[ $- == *i* ]] && [[ -z "${SHELL_ROTATED:-}" ]]; then
+    target=${ROTATION_CONFIG[$(( $(date +%u) - 1 ))]} # bash arrays are 0-indexed
+    if [[ "$target" != bash ]] && command -v "$target" >/dev/null; then
+        export SHELL_ROTATED=1
+        echo "Shell Rotation enabled! Switching to $target..."
+        exec "$target"
+    fi
+fi
+
 [ -f ~/.bashrc.local ] && source ~/.bashrc.local
 
 # SSH Agent (requires SSH_KEY from .bashrc.local)

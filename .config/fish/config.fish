@@ -1,4 +1,17 @@
 
+# Rotate shell early
+# Weekly schedule: Mon Tue Wed Thu Fri Sat Sun
+# ROTATION_CONFIG must be identical in config.fish, .bashrc and .zshrc
+set -g ROTATION_CONFIG fish zsh bash fish zsh bash fish
+if status is-interactive; and not set -q SHELL_ROTATED
+    set -l target $ROTATION_CONFIG[(date +%u)] # fish arrays are 1-indexed
+    if test "$target" != fish; and type -q $target
+        set -gx SHELL_ROTATED 1
+        echo "Shell Rotation enabled! Switching to $target..."
+        exec $target
+    end
+end
+
 test -f ~/.config/fish/local.fish; and source ~/.config/fish/local.fish
 
 # SSH Agent (interactive shells only, requires SSH_KEY from local.fish)
