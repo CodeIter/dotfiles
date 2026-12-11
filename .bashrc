@@ -48,4 +48,13 @@ export PATH=$PATH:/opt/flutter/bin
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
 
+if [[ -z $EDITOR ]]; then
+  for e in nvim vim micro nano vi; do
+    if command -v "$e" >/dev/null 2>&1; then
+      export EDITOR=$e
+      break
+    fi
+  done
+fi
+
 echo Ready Master $USER

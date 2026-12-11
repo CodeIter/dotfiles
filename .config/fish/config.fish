@@ -47,3 +47,12 @@ set -gx PATH $PATH /opt/flutter/bin
 set -gx NVM_DIR ~/.nvm
 bass source ~/.nvm/nvm.sh --no-use
 nvm use default --silent
+
+if test -z "$EDITOR"
+    for e in nvim vim micro nano vi
+        if command -q $e
+            set -gx EDITOR $e
+            break
+        end
+    end
+end
