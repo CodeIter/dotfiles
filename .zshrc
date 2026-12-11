@@ -52,19 +52,115 @@ export PATH=$PATH:/opt/flutter/bin
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
 
-# Custom ZLE widgets
-# prefix the command with sudo
-sudo-prefix() {
-  BUFFER="sudo $BUFFER"
-  CURSOR=$#BUFFER
-}
-zle -N sudo-prefix
-bindkey '\es' sudo-prefix   # Alt-s
+if [[ -z $EDITOR ]]; then
+  for e in nvim vim micro nano vi; do
+    (( $+commands[$e] )) && { export EDITOR=$e; break; }
+  done
+fi
 
 # Custom ZLE widgets
-# insert the current date
-insert-date() {
-  LBUFFER+="$(date +%F)"
+
+# Toggle sudo on the current command
+toggle-sudo() {
+  if [[ $BUFFER == sudo\ * ]]; then
+    BUFFER=${BUFFER#sudo }
+  else
+    BUFFER="sudo $BUFFER"
+  fi
+  CURSOR=$#BUFFER
 }
-zle -N insert-date
-bindkey '^Xd' insert-date   # Ctrl-X then d
+zle -N toggle-sudo
+bindkey '\es' toggle-sudo # Alt-s
+
+# Go up one directory without typing
+cd-up() {
+  builtin cd ..
+  # prompt is computed in a precmd hook like Powerlevel10k and Starship
+  local f ; for f in $precmd_functions; do $f; done
+  zle reset-prompt
+  zle -R # forces a redraw of the current line
+}
+zle -N cd-up
+bindkey '\eu' cd-up # Alt-u
+
+# Go to the previous directory without typing
+cd-previous() {
+  builtin cd - >/dev/null || return
+  # prompt is computed in a precmd hook like Powerlevel10k and Starship
+  local f ; for f in $precmd_functions; do $f; done
+  zle reset-prompt
+  zle -R # forces a redraw of the current line
+}
+zle -N cd-previous
+bindkey '\ep' cd-previous # Alt-p
+
+# Change to the root of the current git repository
+cd-git-root() {
+  local root
+  root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+    zle -M "Not inside a git repository"
+    return 1
+  }
+  builtin cd -- "$root"
+  # prompt is computed in a precmd hook like Powerlevel10k and Starship
+  local f ; for f in $precmd_functions; do $f; done
+  zle reset-prompt
+  zle -R
+}
+zle -N cd-git-root
+bindkey '^Xg' cd-git-root # Ctrl-x g
+
+# Edit the current command in your editor
+# Depend on EDITOR variable.
+export EDITOR="${EDITOR:-nano}"
+autoload -Uz edit-command-line
+zle -N edit-command-line
+bindkey '\ee' edit-command-line # Alt-E
+
+# Incrment crrent arg nmber at prompt
+autoload -Uz incarg
+zle -N incarg
+bindkey '^\e+' incarg # Alt +
+
+# Copy the command line to the clipboard
+copy-buffer() {
+  local cmd
+  if [[ -n $WAYLAND_DISPLAY ]] && (( $+commands[wl-copy] )); then
+    cmd=(wl-copy)
+  elif [[ -n $DISPLAY ]] && (( $+commands[xclip] )); then
+    cmd=(xclip -selection clipboard)
+  elif [[ -n $DISPLAY ]] && (( $+commands[xsel] )); then
+    cmd=(xsel --clipboard --input)
+  else
+    zle -M "No clipboard tool found (install wl-clipboard, xclip, or xsel)"
+    return 1
+  fi
+  print -rn -- "$BUFFER" | "${cmd[@]}"
+  zle -M "Copied to clipboard"
+}
+zle -N copy-buffer
+bindkey '^Xy' copy-buffer # Ctrl-x y
+
+# Insert the current directory, quoted if needed
+insert-pwd() {
+  LBUFFER+=${(q)PWD}
+}
+zle -N insert-pwd
+bindkey '^Xp' insert-pwd # Ctrl-x p
+
+# Strip leading and trailing whitespace from the buffer
+trim-buffer() {
+  BUFFER=${${BUFFER##[[:space:]]#}%%[[:space:]]#}
+  CURSOR=$#BUFFER
+}
+zle -N trim-buffer
+bindkey '^Xt' trim-buffer # Ctrl-x t
+
+# Insert a random UUID at the cursor
+insert-uuid() {
+  local id
+  id=$(uuidgen 2>/dev/null || cat /proc/sys/kernel/random/uuid 2>/dev/null)
+  LBUFFER+=$id
+}
+zle -N insert-uuid
+bindkey '^Xu' insert-uuid # Ctrl-x u
