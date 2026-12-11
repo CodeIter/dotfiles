@@ -51,3 +51,20 @@ export PATH=$PATH:/opt/flutter/bin
 
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+
+# Custom ZLE widgets
+# prefix the command with sudo
+sudo-prefix() {
+  BUFFER="sudo $BUFFER"
+  CURSOR=$#BUFFER
+}
+zle -N sudo-prefix
+bindkey '\es' sudo-prefix   # Alt-s
+
+# Custom ZLE widgets
+# insert the current date
+insert-date() {
+  LBUFFER+="$(date +%F)"
+}
+zle -N insert-date
+bindkey '^Xd' insert-date   # Ctrl-X then d
