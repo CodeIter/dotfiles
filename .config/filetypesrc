@@ -1,5 +1,8 @@
 [EmbedSettings]
+embed-=false
+embed-application/octet-stream=false
 embed-application/pdf=false
+embed-text/plain; charset\x3dutf-8=false
 embed-text/x-shellscript=false
 embed-x-scheme-handler/http=false
 embed-x-scheme-handler/https=false
