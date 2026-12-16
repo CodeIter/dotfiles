@@ -1,6 +1,8 @@
 [Added Associations]
+application/octet-stream=org.kde.kate.desktop;
 application/pdf=firefox.desktop;
 application/x-tiled-tsx=org.kde.kate.desktop;vim.desktop;micro.desktop;org.kde.kwrite.desktop;brave-browser.desktop;firefox.desktop;
+text/plain; charset\x3dutf-8=org.kde.kate.desktop;
 text/vnd.trolltech.linguist=org.kde.kate.desktop;vim.desktop;micro.desktop;org.kde.kwrite.desktop;brave-browser.desktop;firefox.desktop;linguist.desktop;
 text/x-shellscript=org.kde.kate.desktop;
 x-scheme-handler/http=firefox.desktop;
@@ -8,9 +10,11 @@ x-scheme-handler/https=firefox.desktop;
 x-scheme-handler/www.google.com=brave-browser.desktop;
 
 [Default Applications]
+application/octet-stream=org.kde.kate.desktop;
 application/pdf=firefox.desktop;
 application/x-tiled-tsx=org.kde.kate.desktop;
 text/html=brave-browser.desktop
+text/plain; charset\x3dutf-8=org.kde.kate.desktop;
 text/vnd.trolltech.linguist=org.kde.kate.desktop;
 text/x-shellscript=org.kde.kate.desktop;
 x-scheme-handler/http=brave-browser.desktop
