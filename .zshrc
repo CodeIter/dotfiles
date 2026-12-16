@@ -1,14 +1,22 @@
 
+mkdir -p ~/.config/shell
+
 # Rotate shell early
-# Weekly schedule: Mon Tue Wed Thu Fri Sat Sun
-# ROTATION_CONFIG must be identical in config.fish, .bashrc and .zshrc
-ROTATION_CONFIG=(fish zsh bash fish zsh bash fish)
-if [[ -o interactive ]] && [[ -z "${SHELL_ROTATED:-}" ]]; then
-    target=${ROTATION_CONFIG[$(date +%u)]} # zsh arrays are 1-indexed, like fish
-    if [[ "$target" != zsh ]] && command -v "$target" >/dev/null; then
-        export SHELL_ROTATED=1
-        echo "Shell Rotation enabled! Switching to $target..."
-        exec "$target"
+# Changing the schedule now means editing only shell_rotation. All three shells pick it up the next time they start.
+# If the file is missing or unreadable, the rotation is skipped and the shell starts normally.
+# Each file should have exactly seven lines, one per weekday. Blank or misspelled lines are skipped by the command -v check, so a typo means that day simply doesn't rotate.
+# Weekly schedule is read from ~/.config/shell/shell_rotation (shared by config.fish, .bashrc and .zshrc)
+ROTATION_FILE="$HOME/.config/shell/shell_rotation"
+if [[ -r "$ROTATION_FILE" ]]; then
+    # ${(@f)...} splits the file contents on newlines, one element per line, Monday first
+    ROTATION_CONFIG=("${(@f)$(<"$ROTATION_FILE")}")
+    if [[ -o interactive ]] && [[ -z "${SHELL_ROTATED:-}" ]]; then
+        target=${ROTATION_CONFIG[$(date +%u)]} # zsh arrays are 1-indexed, like fish
+        if [[ "$target" != zsh ]] && command -v "$target" >/dev/null; then
+            export SHELL_ROTATED=1
+            echo "Shell Rotation enabled! Switching to $target..."
+            exec "$target"
+        fi
     fi
 fi
 
