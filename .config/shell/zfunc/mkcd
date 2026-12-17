@@ -1,0 +1,56 @@
+#!/usr/bin/env zsh
+
+# mkcd - create a directory (including any missing parents) and change into it.
+#
+# Usage: mkcd [-h|--help] <directory>
+#
+# Options:
+#   -h, --help   Show this help text and exit.
+#
+# Examples:
+#   mkcd projects/new-app
+#   mkcd ~/"notes 2026"
+
+_mkcd_usage() {
+  cat <<'EOF'
+Usage: mkcd [-h|--help] <directory>
+
+Create <directory> and any missing parent directories, then change into it.
+
+Options:
+  -h, --help    Show this help text and exit.
+
+Arguments:
+  <directory>   Path to create. Quote paths that contain spaces.
+
+Examples:
+  mkcd projects/new-app
+  mkcd "notes 2026"
+EOF
+}
+
+case "$1" in
+  -h|--help)
+    _mkcd_usage
+    return 0
+    ;;
+  "")
+    print -u2 "mkcd: missing directory argument"
+    print -u2 "Try 'mkcd --help' for more information."
+    return 1
+    ;;
+  -*)
+    print -u2 "mkcd: unknown option: $1"
+    print -u2 "Try 'mkcd --help' for more information."
+    return 1
+    ;;
+esac
+
+if (( $# != 1 )); then
+  print -u2 "mkcd: expected exactly one directory, got $#"
+  print -u2 "Try 'mkcd --help' for more information."
+  return 1
+fi
+
+mkdir -p -- "$1" && cd -- "$1"
+

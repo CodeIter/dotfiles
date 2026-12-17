@@ -1,0 +1,720 @@
+#!/usr/bin/env bash
+
+# If not running interactively, don't do anything
+[[ $- != *i* ]] && return
+
+# Rotate shell early
+# Changing the schedule now means editing only shell_rotation. All three shells pick it up the next time they start.
+# If the file is missing or unreadable, the rotation is skipped and the shell starts normally.
+# Each file should have exactly seven lines, one per weekday. Blank or misspelled lines are skipped by the command -v check, so a typo means that day simply doesn't rotate.
+# Weekly schedule is read from ~/.config/shell/shell_rotation (shared by config.fish, .bashrc and .zshrc)
+ROTATION_FILE="${SHELL_RC_ROOT_DIR}/shell_rotation"
+if [[ -r "$ROTATION_FILE" ]]; then
+    # Read one shell name per line, Monday first.
+    # Uses a while loop instead of mapfile so it also works on bash 3.2 (the default on macOS).
+    ROTATION_CONFIG=()
+    while IFS= read -r line; do
+        ROTATION_CONFIG+=("$line")
+    done < "$ROTATION_FILE"
+    if [[ $- == *i* ]] && [[ -z "${SHELL_ROTATED:-}" ]]; then
+        target=${ROTATION_CONFIG[$(( $(date +%u) - 1 ))]} # bash arrays are 0-indexed
+        if [[ "$target" != bash ]] && command -v "$target" >/dev/null; then
+            export SHELL_ROTATED=1
+            echo "Shell Rotation enabled! Switching to $target..."
+            exec "$target"
+        fi
+    fi
+fi
+
+source "${SHELL_RC_ROOT_DIR}/sh/xdg.sh"
+
+# Needed by tmux
+source "${SHELL_RC_ROOT_DIR}/bash/setup_gpg.bash"
+
+source "${SHELL_RC_ROOT_DIR}/bash/exec_tmux.bash"
+
+source "${SHELL_RC_ROOT_DIR}/bash/bash_settings.bash"
+
+[ -f ~/.bashrc.local ] && source ~/.bashrc.local
+
+# Set USER environment variable if not set like in Termux
+export USER="${USER:-$(id -un)}"
+
+# Set USER profile environment variables
+for _i in \
+  "${HOME:-}/.me.sh" \
+  "${HOME:-}/.me" \
+; do
+  if [[ -f "${_i:-}" ]] \
+  && [[ -x "${_i:-}" ]] \
+  ; then
+    # shellcheck source=/dev/null
+    source "${_i:-}"
+  fi
+done
+unset _i
+
+# Custom user logout hook commands
+# can be modified at runtime as user desire
+__logout_user_hook_cmds() {
+  clear
+}
+# Read only hook, do not modify this
+__logout_hook() {
+  __logout_user_hook_cmds
+  _ret=$?
+  echo "$(date +"%Y-%m-%d %H:%M:%S"): Goodbye, ${USER}. Have a great day!"
+  sh -xc "sleep '${__logout_wait:-1s}'"
+  exit "${_ret}"
+}
+if [[ -n ${SSH_CONNECTION} || $- == *i* || -n ${TMOUT} ]]; then
+  trap __logout_hook EXIT
+fi
+
+# enable bash completion
+if ! shopt -oq posix; then
+  mkdir -p "${HOME}/.local/share/bash_completion.d"
+  for _i in \
+    "${HOME}/.bash_completion"/* \
+    "${HOME}/.bash_completions"/* \
+    "${HOME}/.bash_completion.d"/* \
+    "${HOME}/.bash_completions.d"/* \
+    "${HOME}/.local/share/bash_completion"/* \
+    "${HOME}/.local/share/bash_completions"/* \
+    "${HOME}/.local/share/bash_completion.d"/* \
+    "${HOME}/.local/share/bash_completions.d"/* \
+  ; do
+    if [[ -f "${_i}" ]] ; then
+      # shellcheck source=/dev/null
+      source "${_i}"
+    fi
+  done
+  unset _i
+fi
+
+# enable color support in the terminal
+if command -v "dircolors" &> /dev/null ; then
+  if test -r "${HOME}/.dircolors" ; then
+    eval "$(dircolors -b "${HOME}/.dircolors")"
+  else
+    eval "$(dircolors -b)"
+  fi
+fi
+export COLOR=auto
+export COLORS=auto
+export GREP_COLORS=auto
+
+if [ -f "${HOME}/.selected_editor" ] ; then
+  # shellcheck source=/dev/null
+  source "${HOME}/.selected_editor"
+fi
+
+# Set the default commands
+export EDITOR="vim"
+export VISUAL="vim"
+export BINARY_EDITOR="vim -b"
+export PAGER="less -R"
+export LESS="R"
+export MORE="-d -e -c -p"
+export TERMINAL_EMULATOR="xterm"
+export BROWSER="elinks"
+export SENSIBLE_EDITOR="${EDITOR}"
+export SELECTED_EDITOR="${EDITOR}"
+export GIT_EDITOR="${EDITOR}"
+
+export DATE_FMT="%A %_d %B %Y/%j %q/4 %_I %P %_H:%M:%S:%N @%s %Z %:::z"
+
+if [[ -z $EDITOR ]]; then
+  for e in nvim vim micro nano vi; do
+    if command -v "$e" >/dev/null 2>&1; then
+      export EDITOR=$e
+      break
+    fi
+  done
+fi
+
+for _file in \
+  "${SHELL_RC_ROOT_DIR}/functions.d"/*.bash \
+  "${SHELL_RC_ROOT_DIR}/functions.d"/*.sh \
+; do
+  if [[ -f "${_file}" ]] ; then
+    # shellcheck source=/dev/null
+    source "${_file}"
+  fi
+done
+unset _file
+
+for _file in \
+  "${SHELL_RC_ROOT_DIR}/aliases.d"/*.bash \
+  "${SHELL_RC_ROOT_DIR}/aliases.d"/*.sh \
+; do
+  if [[ -f "${_file}" ]] ; then
+    # shellcheck source=/dev/null
+    source "${_file}"
+  fi
+done
+unset _file
+
+for _file in \
+  "${SHELL_RC_ROOT_DIR}/bash_functions" \
+  "${SHELL_RC_ROOT_DIR}/bash_aliases" ; do
+  if [[ -f "${_file}" ]]; then
+    # shellcheck source=/dev/null
+    source "${_file}"
+  fi
+done
+unset _file
+
+# After sourcing function
+if [[ "$(type -t envdloader)" == "function" ]] ; then
+  envdloader
+fi
+
+_pass_store_dir="${PASSWORD_STORE_DIR:-${HOME}/.password-store}"
+_pass_unlock_test_entry="gpg_unlock_test"
+_pass_tokens_entry="tokens_env.sh"
+_pass_tokens_file="${_pass_store_dir}/${_pass_tokens_entry}.gpg"
+_pass_warn() { printf 'Warning: %s\n' "$*" >&2; }
+unset PASSWORD_STORE_UNLOCKED
+if command -v pass &>/dev/null \
+  && command -v gpg &>/dev/null \
+  && pass show "${_pass_unlock_test_entry}" &>/dev/null; then
+  export PASSWORD_STORE_UNLOCKED=true
+fi
+if [[ -n "${PASSWORD_STORE_UNLOCKED:-}" ]]; then
+  if [[ -f "${_pass_tokens_file}" ]]; then
+    tokens_content="$(pass show "${_pass_tokens_entry}")"
+    rc=$?
+    if (( rc != 0 )); then
+      _pass_warn "unlocking encrypted tokens environment variables failed (exit ${rc}): '${_pass_tokens_file}'"
+    elif ! source <(printf '%s\n' "${tokens_content}"); then
+      _pass_warn "sourcing encrypted tokens environment variables failed: '${_pass_tokens_file}'"
+    fi
+    unset tokens_content rc
+  fi
+fi
+unset -f _pass_warn
+unset _pass_store_dir _pass_unlock_test_entry _pass_tokens_entry _pass_tokens_file
+
+# SSH Agent (requires SSH_KEY from .bashrc.local)
+# Put in ~/.bashrc.local a path to your ssh key : export SSH_KEY="$HOME/.ssh/id_XXXXXX"
+if [ -n "$SSH_KEY" ]; then
+  if [ -z "$SSH_AUTH_SOCK" ]; then
+    eval "$(ssh-agent -s)" > /dev/null
+  fi
+  ssh-add -l > /dev/null 2>&1 || ssh-add "$SSH_KEY" 2>/dev/null
+fi
+
+if [[ -f /usr/share/doc/pkgfile/command-not-found.bash ]]; then
+  source /usr/share/doc/pkgfile/command-not-found.bash
+fi
+
+_ssh_dir="${HOME}/.ssh"
+command mkdir -p "${_ssh_dir}"
+if [[ -z "${SSH_AUTH_SOCK:-}" ]] ; then
+  eval "$(ssh-agent -s)" >/dev/null 2>&1
+  export SSH_AUTH_SOCK="${SSH_AUTH_SOCK}"
+fi
+_ssh_agent_life=14400 # 4 hours
+_sshadd_opts=()
+_pass_ssh_entry_prefix="_ssh"
+if [[ -n "${PASSWORD_STORE_UNLOCKED:-}" ]]
+then
+  for _public_key in "${_ssh_dir}"/*.pub ; do
+    _private_key="${_public_key%.pub}"
+    _entry="$(basename "${_private_key}")"
+    if command pass ls "${_pass_ssh_entry_prefix}/${_entry}" &>/dev/null ; then
+      _fingerprint="$(command ssh-keygen -lf "${_public_key}" || true)"
+      _loaded_keys="$(command ssh-add -l || true)"
+      if ! command grep -qF -- "${_fingerprint}" < <(echo "${_loaded_keys}") ; then
+        _ask="${_ssh_dir}/ssh-askpass.sh"
+        (\
+          echo '#!/usr/bin/env -S bash -euo pipefail' ; \
+          echo ; \
+          echo "command pass '${_pass_ssh_entry_prefix}/${_entry}/password' | command head -n 1" \
+        ) > "${_ask}"
+        command chmod u+x "${_ask}"
+        DISPLAY="${DISPLAY:-dummy}" \
+        SSH_ASKPASS_REQUIRE=force \
+        SSH_ASKPASS="${_ask}" \
+        command ssh-add -t "${_ssh_agent_life}" "${_sshadd_opts[@]}" "${_private_key}"
+      fi
+    fi
+  done
+  command rm -f "${_ask}"
+  [ -n "${_ask}" ] && echo
+  unset SSH_ASKPASS_REQUIRE SSH_ASKPASS
+  unset _public_key _private_key _fingerprint _loaded_keys  _entry _ask
+fi
+unset _ssh_dir
+unset _sshadd_opts _ssh_agent_life _pass_ssh_entry_prefix
+unset PASSWORD_STORE_UNLOCKED
+
+mkdir -p "${HOME}/.local/bin"
+
+export PNPM_HOME="${HOME}/.local/share/pnpm"
+mkdir -p "${PNPM_HOME}"
+
+export DENO_INSTALL="${HOME}/.deno"
+mkdir -p "${DENO_INSTALL}/bin"
+
+export BUN_INSTALL="${HOME}/.bun"
+mkdir -p "${BUN_INSTALL}/bin"
+
+export FLYCTL_INSTALL="${HOME}/.fly"
+mkdir -p "${FLYCTL_INSTALL}/bin"
+
+# uncomment to print original $PATH
+#echo "$PATH" | tr : \\n && echo
+
+export PATH=""
+
+setpath "/data/data/com.termux/files/usr/bin" &> /dev/null
+setpath "/sbin" &> /dev/null
+setpath "/sbin/su" &> /dev/null
+setpath "/su/bin" &> /dev/null
+setpath "/su/xbin" &> /dev/null
+setpath "/system/bin" &> /dev/null
+setpath "/system/xbin" &> /dev/null
+setpath "/sbin" &> /dev/null
+setpath "/usr/sbin" &> /dev/null
+setpath "/usr/local/sbin" &> /dev/null
+setpath "/bin" &> /dev/null
+setpath "/usr/bin" &> /dev/null
+setpath "/usr/local/bin" &> /dev/null
+setpath "${HOME}/.local/bin" &> /dev/null
+setpath ~/Projects/shellscript.git/bin &> /dev/null
+setpath "${HOME}/.bin" &> /dev/null
+setpath "${HOME}/bin" &> /dev/null
+setpath "${HOME}/Bin" &> /dev/null
+setpath "${HOME}/go/bin" &> /dev/null
+setpath "${HOME}/.cargo/bin" &> /dev/null
+setpath "${PNPM_HOME}" &> /dev/null
+setpath "${DENO_INSTALL}/bin" &> /dev/null
+setpath "${BUN_INSTALL}/bin" &> /dev/null
+setpath "${FLYCTL_INSTALL}/bin" &> /dev/null
+setpath "${HOME}/.koyeb/bin" &> /dev/null
+setpath ~/.local/share/gem/ruby/3.4.0/bin &> /dev/null
+setpath ~/go/bin &> /dev/null
+setpath /opt/flutter/bin &> /dev/null
+setpath "${PREFIX}/../opt/bin" &> /dev/null
+setpath "/opt/bin" &> /dev/null
+setpath "${PREFIX}/../opt" &> /dev/null
+setpath "/opt" &> /dev/null
+setpath "${PREFIX}/../opt"/*/bin &> /dev/null
+setpath "/opt"/*/bin &> /dev/null
+setpath "${PREFIX}/../opt"/* &> /dev/null
+setpath "/opt"/* &> /dev/null
+setpath "${PREFIX}/games" &> /dev/null
+setpath "/usr/games" &> /dev/null
+setpath "${PREFIX}/local/games" &> /dev/null
+setpath "/usr/local/games" &> /dev/null
+
+###########################################################################
+# Color code escape sequence
+# Simple colors
+export ASCII_RED='\[\e[31m\]'
+export ASCII_GREEN='\[\e[32m\]'
+export ASCII_YELLOW='\[\e[33m\]'
+export ASCII_BLUE='\[\e[34m\]'
+export ASCII_MAGENTA='\[\e[35m\]'
+export ASCII_CYAN='\[\e[36m\]'
+export ASCII_ORANGE='\[\e[38;5;208m\]'
+export ASCII_PINK='\[\e[95m\]'
+export ASCII_BROWN='\[\e[33m\]'
+export ASCII_GRAY='\[\e[37m\]'
+export ASCII_WHITE='\[\e[1;37m\]'
+export ASCII_BLACK='\[\e[30m\]'
+# Additional styles
+export ASCII_BOLD='\[\e[1m\]'
+export ASCII_UNDERLINE='\[\e[4m\]'
+export ASCII_INVERSE='\[\e[7m\]'
+export ASCII_BLINK='\[\e[5m\]'
+export ASCII_BLINK='\[\e[5m\]'
+export ASCII_LIGHT='\[\e[1m\]'
+export ASCII_DARK='\[\e[2m\]'
+export ASCII_BACKGROUND='\[\e[7m\]'
+export ASCII_ITALIC='\[\e[3m\]'
+export ASCII_STRIKETHROUGH='\[\e[9m\]'
+export ASCII_OVERLINE='\[\e[53m\]'
+export ASCII_RESET='\[\e[0m\]'
+
+PS1='\n$? [ \u@\h \w ] \d \t\n\s \V jobs=\j term=\l \#/\! \W $(git branch --show-current 2>/dev/null) \a\$ '
+# ---- Color variables (underscore prefix) ----
+if [[ -t 1 && "${TERM:-dumb}" != dumb ]] && [[ "$(tput colors 2>/dev/null)" -ge 8 ]] 2>/dev/null; then
+  _RESET='\[\e[0m\]'
+  _YELLOW='\[\e[33m\]'
+  _RED='\[\e[31m\]'
+  _BOLD_RED='\[\e[1;31m\]'
+  _BOLD_GREEN='\[\e[1;32m\]'
+  _BOLD_BLUE='\[\e[1;34m\]'
+  if [[ "$(tput colors)" -ge 256 ]]; then
+    _PINK='\[\e[38;5;213m\]'   # pink (256-color)
+  else
+    _PINK='\[\e[95m\]'         # bright magenta fallback
+  fi
+else
+  _RESET='' _YELLOW='' _RED='' _BOLD_RED='' _BOLD_GREEN='' _BOLD_BLUE='' _PINK=''
+fi
+# ---- Prompt ----
+PS1='\n'"${_YELLOW}"'$?'"${_RESET}"' [ '"${_BOLD_GREEN}"'\u@\h'"${_RESET}"' '"${_BOLD_BLUE}"'\w'"${_RESET}"' ] '"${_YELLOW}"'\d \t'"${_RESET}"'\n'"${_BOLD_RED}"'\s \V'"${_RESET}"' '"${_PINK}"'jobs=\j term=\l cmd=\#/\!'"${_RESET}"' '"${_BOLD_BLUE}"'\W $(git branch --show-current 2>/dev/null)'"${_RESET}"' '"${_BOLD_GREEN}"'\$'"${_RESET}"' '
+
+# Customize the prompt
+
+export _ps1_enable_gitprompt_sh=false
+
+# Search for `git-prompt.sh`
+_gitprompt_path="$(which git-prompt.sh &> /dev/null)"
+if [[ -z "${_gitprompt_path}" ]] \
+&& [[ -f "${_gitprompt_path}" ]] \
+&& [[ -x "${_gitprompt_path}" ]] \
+&& [[ "${_ps1_enable_gitprompt_sh}" == "true" ]] \
+; then
+  # Load git-prompt.sh from ${PATH} environment variable
+  # shellcheck source=/dev/null
+  source "${_gitprompt_path}"
+fi
+
+if ! declare -f __git_branch > /dev/null ; then
+  __git_branch(){
+    if [[ $(git rev-parse --is-inside-work-tree 2>/dev/null) == "true" ]] ; then
+      if [[ "${_ps1_enable_gitprompt_sh}" == "true" ]] ; then
+        # Use git-prompt.sh
+        printf "( %s )" "$(type __git_ps1 &> /dev/null && __git_ps1 "%s" 2>/dev/null | tr -d \\n)"
+      else
+        # Manual - no git-prompt.sh
+        printf "( %s )" "$(git rev-parse --abbrev-ref HEAD 2>/dev/null | tr -d \\n)"
+      fi
+    fi
+  }
+  readonly -f __git_branch
+fi
+
+export __ps1_color_exitcode="${ASCII_BOLD}${ASCII_CYAN}"
+export __ps1_color_user="${ASCII_BOLD}${ASCII_GREEN}"
+export __ps1_color_hostname="${ASCII_BOLD}${ASCII_GREEN}"
+export __ps1_color_cwd="${ASCII_BOLD}${ASCII_BLUE}"
+export __ps1_color_git="${ASCII_BOLD}${ASCII_MAGENTA}"
+export __ps1_color_shell="${ASCII_BOLD}${ASCII_RED}"
+export __ps1_color_shell_version="${ASCII_BOLD}${ASCII_RED}"
+export __ps1_color_job="${ASCII_BOLD}${ASCII_CYAN}"
+export __ps1_color_prompt="${ASCII_BOLD}${ASCII_CYAN}"
+export __ps1_color_editmode="${ASCII_BOLD}${ASCII_PINK}"
+export __ps1_color_date="${ASCII_BOLD}${ASCII_ORANGE}"
+export __ps1_color_uptime="${ASCII_BOLD}${ASCII_BLUE}"
+
+export __ps0_color_promptchar="${ASCII_BOLD}${ASCII_CYAN}"
+export __ps0_color_textmsg="${ASCII_BOLD}${ASCII_BROWN}"
+export __ps0_color_date="${ASCII_BOLD}${ASCII_ORANGE}"
+
+# XXX positioning vi edit mode status using \m Not Yet Implemented in current bash version 5.2.15
+export __ps1_editmode_position_string="\\m "
+export __ps1_editmode_position_string="" # Disabled. Not Yet Implemented
+
+export __ps1_color="\\n${__ps1_color_exitcode}\$?\${PIPESTATUS[1]+ ~ \${PIPESTATUS[*]}}${ASCII_RESET} > ${__ps1_color_user}\${USER}${ASCII_RESET} @ ${__ps1_color_hostname}\\h${ASCII_RESET} : ${__ps1_color_cwd}\\w ${__ps1_color_git}\$(__git_branch)${ASCII_RESET} \${VIRTUAL_ENV_PROMPT:-}> ${__ps1_color_date}\$(date +'%a %_d %B %Y %_I %p %_H:%M:%S @%s %Z %:::z')${ASCII_RESET} > ${__ps1_color_uptime}\$(uptime -p)${ASCII_RESET}\\n ✓ ${__ps1_color_shell}\${SHLVL+ (\${SHLVL}) }\\s${ASCII_RESET} (${__ps1_color_shell_version}\\v${ASCII_RESET}) {${__ps1_color_job}\\j${ASCII_RESET}} ${__ps1_color_editmode}\${EDITMODE_PROMPT} \${__ps1_editmode_position_string}${ASCII_RESET}${__ps1_color_prompt}\$${ASCII_RESET} "
+
+export __ps1_nocolor="\\n\$?\${PIPESTATUS[1]+ ~ \${PIPESTATUS[*]}} > \${USER} @ \\h : \\w \$(__git_branch) \${VIRTUAL_ENV_PROMPT:-}> \$(date) > \$(uptime -p)\\n ✓ \${SHLVL+ (\${SHLVL}) }\\s (\\v) {\\j} \${EDITMODE_PROMPT} \${__ps1_editmode_position_string}\$ "
+
+export __ps0_color="${__ps0_color_promptchar}%${ASCII_RESET} ${__ps0_color_textmsg}Running at${ASCII_RESET} ${__ps0_color_date}\$(date +'%_I %p %_H:%M:%S @%s')${ASCII_RESET}\\n"
+
+export __ps0_nocolor="% Running at \$(date)\\n"
+
+# check if the terminal supports colors
+if [ -t 1 ] ; then
+  # Enable colorful prompt
+  export __ps_enable_color="true"
+else
+  # Disable non-colorful prompt
+  export __ps_enable_color="false"
+fi
+
+# Force colorful or non-colorful prompt
+#export __ps_enable_color="false"
+
+export EDITMODE_PROMPT=""
+
+if ! declare -f __update_editmode_prompt > /dev/null ; then
+  __update_editmode_prompt() {
+      if set -o | grep -qiE -- "vi\s+on" ; then
+          export EDITMODE_PROMPT="VI•"
+          # Fresh bash 4.3 and readline 6.3
+          # Custom prompt mode indicators are now supported
+          # in bash 4.4/readline 7.0
+          # that adds the \m escape functionality
+          # New user-settable variable, show-mode-in-prompt,
+          # adds a characters to the beginning of the prompt
+          # indicating the current editing mode
+          bind 'set show-mode-in-prompt on'
+      elif set -o | grep -qiE -- "emacs\s+on" ; then
+          export EDITMODE_PROMPT="EMACS•"
+          bind 'set show-mode-in-prompt off'
+      else
+          export EDITMODE_PROMPT=""
+          bind 'set show-mode-in-prompt off'
+      fi
+  }
+  readonly -f __update_editmode_prompt
+fi
+
+if ! declare -f __update_prompt > /dev/null ; then
+  __update_prompt() {
+    if [[ "$(builtin type -t "__update_editmode_prompt")" == "function" ]] ; then
+      __update_editmode_prompt
+    fi
+    if [[ "${__ps_enable_color}" == "true" ]] ; then
+      # set colorful prompt
+      export PS1="${__ps1_color}"
+      export PS0="${__ps0_color}"
+      # Set colorful vi mode prompt
+      # in Blue color
+      bind "set vi-ins-mode-string (\\1\\e[34;1m\\2INSERT\\1\\e[0m\\2)"
+      # in Pink color
+      bind "set vi-cmd-mode-string (\\1\\e[35;1m\\2COMMAND\\1\\e[0m\\2)"
+    else
+      # set non-colorful prompt
+      export PS1="${__ps1_nocolor}"
+      export PS0="${__ps0_nocolor}"
+      # Set non-colorful vi mode prompt
+      bind 'set vi-ins-mode-string (INSERT)'
+      bind 'set vi-cmd-mode-string (COMMAND)'
+    fi
+  }
+  readonly -f __update_prompt
+fi
+
+__prompt_command_user_pre_hook() {
+  # Function to host user commands executed
+  # before the `__update_prompt` function
+  true
+}
+__prompt_command_user_post_hook() {
+  # Function to host user commands executed
+  # after the `__update_prompt` function
+  true
+}
+
+if ! declare -f __prompt_command_call > /dev/null ; then
+  __prompt_command_call() {
+    if [[ "$(builtin type -t "__prompt_command_user_pre_hook")" == "function" ]] ; then
+      __prompt_command_user_pre_hook
+    fi
+    if [[ "$(builtin type -t "__update_prompt")" == "function" ]] ; then
+      __update_prompt
+    fi
+    if [[ "$(builtin type -t "__prompt_command_user_post_hook")" == "function" ]] ; then
+      __prompt_command_user_post_hook
+    fi
+  }
+  readonly -f __prompt_command_call
+fi
+
+# Maximum number of lines to keep in lastpwd file
+export LASTPWD_MAX=100
+
+# Set default lastpwd file path
+export LASTPWD_FILE="${XDG_DATA_HOME:-${HOME}/.local/share}/lastpwd"
+
+# Print lastpwd file or cd to a given directory entry
+# Usage:
+#   lastpwd         -> prints the contents of the lastpwd file
+#   lastpwd N       -> changes directory to the Nth entry, where:
+#                           N > 0: line number in the file
+#                           N < 0: relative to end (-1 is last line)
+lastpwd() {
+  if [[ $# -eq 1 ]]; then
+    local entry_number=$1
+    if [[ ! "${entry_number}" =~ ^-?[0-9]+$ ]]; then
+      >&2 echo "lastpwd: argument must be an integer"
+      return 1
+    fi
+    if [[ ! -f "${LASTPWD_FILE}" ]]; then
+      >&2 echo "lastpwd: file '${LASTPWD_FILE}' not found."
+      return 1
+    fi
+    local target
+    if (( entry_number > 0 )); then
+      target=$(command sed -n "${entry_number}p" "${LASTPWD_FILE}")
+    else
+      # For a negative number, get line using total number count:
+      local total_lines
+      total_lines=$(command wc -l < "${LASTPWD_FILE}")
+      # entry_number is negative so calculate the corresponding positive line number
+      # e.g., -1 should translate to total_lines, -2 to total_lines -1, etc.
+      local pos=$(( total_lines + entry_number + 1 ))
+      target=$(command sed -n "${pos}p" "${LASTPWD_FILE}")
+    fi
+    if [ -z "$target" ]; then
+      >&2 echo "lastpwd: No such entry for number ${entry_number}"
+      return 1
+    fi
+    >&2 echo "Changing directory to: ${target}"
+    target2="${target/#\~\//$HOME\/}"
+    target2="${target2/%\~/$HOME}"
+    command cd "${target2}" || {
+      >&2 echo "lastpwd: Failed to cd to ${target}"
+      return 1
+    }
+  else
+    >&2 echo "# LASTPWD_MAX=${LASTPWD_MAX}"
+    >&2 echo
+    if command -v batcat &>/dev/null ; then
+      batcat "${LASTPWD_FILE}"
+    elif command -v bat &>/dev/null ; then
+      bat "${LASTPWD_FILE}"
+    else
+      cat -n "${LASTPWD_FILE}"
+    fi
+    >&2 echo
+    >&2 echo "# LASTPWD_MAX=${LASTPWD_MAX}"
+  fi
+}
+export -f lastpwd
+lastpwd_edit(){
+  if [[ ! -f "${LASTPWD_FILE}" ]]; then
+    >&2 echo "lastpwd: file '${LASTPWD_FILE}' not found."
+    return 1
+  fi
+  $EDITOR "${LASTPWD_FILE}"
+}
+export -f lastpwd_edit
+lastpwd_append() {
+  command mkdir -p "$(command dirname "${LASTPWD_FILE}")"
+  pwd >> "${LASTPWD_FILE}"
+}
+export -f lastpwd_append
+
+# Function to removes non-adjacent duplicates while keeping the last occurrence of each entry, mimicking Bash history behavior
+__clean_lastpwd() {
+  # Create a temporary file safely with mktemp
+  tmpfile=$(mktemp "${LASTPWD_FILE}.XXXXXX") || return 1
+  # Check if tac is available
+  if command -v tac >/dev/null; then
+    # Reverse the file so that the last occurrence becomes first.
+    # Remove duplicate lines using awk (keeps first occurrence in reversed order, i.e. last in original).
+    # Reverse the result back to the original order.
+    tac "${LASTPWD_FILE}" | awk '!seen[$0]++' | tac > "$tmpfile"
+  else
+    # If tac is not available, use an awk-only approach.
+    # This stores the last occurrence of each line (by storing the line's number)
+    # and then prints them in the original order.
+    awk '{
+      line[NR] = $0;
+      lastOccurrence[$0] = NR;
+    }
+    END {
+      for (i = 1; i <= NR; i++) {
+        if (i == lastOccurrence[line[i]])
+          print line[i]
+      }
+    }' "${LASTPWD_FILE}" > "$tmpfile"
+  fi
+  # Move the temporary file to overwrite the original LASTPWD_FILE
+  command mv -f "$tmpfile" "${LASTPWD_FILE}"
+}
+
+# Function to manage lastpwd file and keep it within a fixed number of lines
+__manage_lastpwd_file() {
+  command mkdir -p "$(command dirname "${LASTPWD_FILE}")"
+  command sed -i -sure 's&'"${HOME}"'(/|$)&~/&' "${LASTPWD_FILE}"
+  # Use uniq to remove adjacent duplicate entries
+  local lastpwd_temp="$(mktemp "${LASTPWD_FILE}.XXXXXX")"
+  command uniq "${LASTPWD_FILE}" > "${lastpwd_temp}"
+  command mv -f "${lastpwd_temp}" "${LASTPWD_FILE}"
+  # Use __clean_lastpwd to remove duplicate entries (non-adjacent duplicates included)
+  __clean_lastpwd
+  # Check if the lastpwd file exceeds the max line limit
+  local line_count="$(wc -l < "${LASTPWD_FILE}")"
+  if (( line_count > LASTPWD_MAX )) ; then
+    # Remove older entries using sed
+    sed -i -sue "1,$((line_count - LASTPWD_MAX)) d" "${LASTPWD_FILE}"
+  fi
+}
+
+if ! declare -f __prompt_command > /dev/null ; then
+  __prompt_command() {
+    set +x
+
+    # Calculate and display elapsed time
+    __calculate_user_command_elapsed_time
+
+    # Run on every-prompt commands
+    history -a
+
+    # Manage lastpwd file, ensuring it has a fixed number of lines without adjacent lines duplicate
+    __manage_lastpwd_file
+
+    # Setup PS0 and PS1
+    if [[ "$(builtin type -t "__prompt_command_call")" == "function" ]] ; then
+      __prompt_command_call
+    fi
+
+    # Set up DEBUG trap to record command start time
+    trap '__record_user_command_start_time' DEBUG
+  }
+  readonly -f __prompt_command
+fi
+
+# Only record start time if it hasn't been set for this command line
+__record_user_command_start_time() {
+  # Temporarily disable DEBUG trap
+  trap - DEBUG
+  if [[ -z "$__recorded_user_command_start_time" ]]; then
+    export __recorded_user_command_start_time=$(date +%s.%N)
+  fi
+}
+
+# Function to calculate and display elapsed time
+__calculate_user_command_elapsed_time() {
+  if [[ -n "$__recorded_user_command_start_time" ]]; then
+    local __end_time=$(date +%s.%N)
+    local __elapsed=$(echo "$__end_time - $__recorded_user_command_start_time" | bc)
+    printf "\nElapsed time: %.3f or %f seconds\n" "$__elapsed" "$__elapsed"
+  fi
+  # Reset timing variables for the next command
+  unset __recorded_user_command_start_time
+}
+
+# Set prompt command
+readonly PROMPT_COMMAND="__prompt_command" || true
+export PROMPT_COMMAND
+###########################################################################
+
+if [[ "${PWD}" =~ ^/data/data/[^/]+/files/.*$ ]] ; then
+  # Android 's Termux or Termux-like environment
+  export LDFLAGS="${LDFLAGS} -landroid-support"
+fi
+
+# shellcheck source=/dev/null
+command_exists youtubedr \
+&& source <( youtubedr completion bash)
+
+# shellcheck source=/dev/null
+command_exists gobuster \
+&& source <(gobuster completion bash)
+
+# Load virtualenvwrapper if it's installed
+if command -v virtualenvwrapper.sh &>/dev/null ; then
+    # shellcheck source=/dev/null
+    source virtualenvwrapper.sh
+fi
+
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+
+export SDKMAN_DIR="${SDKMAN_DIR:-${HOME}/.sdkman}"
+# shellcheck source=/dev/null
+[[ -s "${SDKMAN_DIR}/bin/sdkman-init.sh" ]] && source "${SDKMAN_DIR}/bin/sdkman-init.sh"
+
+command_exists antidot && eval "$(antidot init)"
+command_exists direnv && eval "$(direnv hook bash)"
+command_exists fzf && eval "$(fzf --bash)"
+
+if [[ -f "${HOME}/.local/share/lastpwd" ]] ; then
+  #command cd "$(tail -n 1 "${HOME}/.local/share/lastpwd")" &> /dev/null || true
+  #lastpwd -1 &> /dev/null || true
+  true
+fi
+
+source "${SHELL_RC_ROOT_DIR}/bash/greeting.bash"

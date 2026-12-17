@@ -1,0 +1,36 @@
+#!/usr/bin/env sh
+
+. "${SHELL_RC_ROOT_DIR}/sh/xdg.sh"
+
+C_RST=$(printf '\033[0m')
+C_BOLD=$(printf '\033[1m')
+C_RED=$(printf '\033[31m')
+C_GRN=$(printf '\033[32m')
+C_YEL=$(printf '\033[33m')
+C_BLU=$(printf '\033[34m')
+C_MAG=$(printf '\033[35m')
+C_CYN=$(printf '\033[36m')
+C_WHT=$(printf '\033[37m')
+
+__ps_dir() {
+    case $PWD in
+        "$HOME") printf '~' ;;
+        "$HOME"/*) printf '~%s' "${PWD#"$HOME"}" ;;
+        *) printf '%s' "$PWD" ;;
+    esac
+}
+__ps_base() { printf '%s' "${PWD##*/}"; }
+__ps_git() {
+    b=$(git branch --show-current 2>/dev/null)
+    [ -n "$b" ] && printf ' %s' "$b"
+}
+__ps_sym() { [ "$(id -u)" -eq 0 ] && printf '#' || printf '$'; }
+__ps_date() { date '+%a %e %B %Y'; }
+__ps_time() { date '+%H:%M:%S'; }
+__ps_epoch() { date '+%s'; }
+__ps_tz() { date '+%Z %z'; }
+
+PS1='
+'"${C_WHT}"'$?'"${C_RST}"' > '"${C_YEL}"'${USER:-$(id -un)}'"${C_RST}"' @ '"${C_CYN}"'$(uname -n)'"${C_RST}"' : '"${C_BLU}${C_BOLD}"'$(__ps_dir)'"${C_RST}"' > '"${C_YEL}"'$(__ps_date) $(__ps_time) @$(__ps_epoch) $(__ps_tz)'"${C_RST}"' > '"${C_MAG}${C_BOLD}"'$(uptime -p)'"${C_RST}"' >
+'"${C_RED}${C_BOLD}"'sh'"${C_RST}"' '"${C_BLU}${C_BOLD}"'$(__ps_base)'"${C_RST}"' '"${C_BLU}"'$(__ps_git)'"${C_RST}"' '"${C_GRN}${C_BOLD}"'$(__ps_sym)'"${C_RST}"' '
+

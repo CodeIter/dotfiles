@@ -1,0 +1,24 @@
+# See ~/.config/shell/functions.d/envdloader.bash for syntax
+
+TEST_VAR1 value
+TEST_VAR2=value
+TEST_VAR3 "value $USER"
+TEST_VAR4 'value $USER'
+TEST_VAR5 as list a "b c" $USER
+
+TEST_VAR6 fii $USER \$USER vvv
+TEST_VAR7 $USER $F g h \$FA \$Z
+TEST_VAR8 \$Q \$S $Doo foo
+TEST_VAR9 $x $d $f $p
+
+TEST_List as list $USER \$HOME gg h j
+
+TEST_ARR as list F S G X
+TEST_ARR2 as array S X Z A H V
+TEST_ARR3 as list "foo c" "goo b" f g h
+
+TEST_ASSOC as assoc Key1=Val1 Key2="Val 2" Key3='Val 3'
+TEST_ASSOC2 as associative k=6 h=8 c=9 gh="gh hg vg"
+TEST_ASSOC3 as assoc Key1=$USER Key2="Val 2 \$PWD" Key3='Val 3 \$HOME' Key4='Val 4 H OME'
+TEST_ASSOC4 as assoc "Key 1"="goo go" "Key 2"="go c" "Key3"=889 Key4=5678
+
