@@ -1,6 +1,15 @@
+#!/usr/bin/env bash
+
 #
 # ~/.bash_profile
 #
 
+if [[ -f "${HOME}/.profile" ]] \
+&& [[ -r "${HOME}/.profile" ]] \
+&& [[ -x "${HOME}/.profile" ]] \
+; then
+  source "${HOME}/.profile"
+fi
+
 [[ -f ~/.bashrc ]] && . ~/.bashrc
-. "$HOME/.cargo/env"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
