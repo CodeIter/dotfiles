@@ -1,0 +1,50 @@
+# vim: set syntax=yaml
+
+# Disable documentation output by default.
+# This will prevent RubyGems from generating documentation for installed gems.
+# You can still generate documentation manually if needed.
+gem:
+  --no-document
+
+# Use HTTPS for all gem downloads.
+# This is a security best practice, as it prevents malicious actors from intercepting your gem downloads.
+sources:
+    - https://rubygems.org/
+
+# Enable the warning about using insecure HTTP for gems.
+# This will warn you if you try to download a gem from an insecure HTTP source.
+# You can disable this warning if you trust the source of the gem.
+trust_policy:
+    - :warn
+
+# Enable verbose output for troubleshooting.
+# This will print more information about what RubyGems is doing.
+# This can be helpful if you are having problems installing or updating gems.
+verbose: true
+
+# Set the default gem version to ~> 1.0.
+# This will ensure that you always install the latest minor version of a gem, unless you specifically specify a different version.
+# For example, if you set the default version to ~> 1.0, and you run `gem install rails`, RubyGems will install the latest version of Rails that is compatible with 1.0.
+#version: ~> 1.0
+version: :latest
+#version: :edge
+#version: :prerelease
+
+# Set the default gem update policy to :update_to_latest.
+# This will automatically update your gems to the latest version when you run `gem update`.
+# You can disable this if you don't want your gems to be updated automatically.
+update_policy: :update_to_latest
+
+# Set the default gem cache directory to ~/.gem/cache.
+# This will store the downloaded gems in a central location, making it easy to manage them.
+# You can change this if you want to store your gems in a different location.
+cache_dir: ~/.gem/cache
+
+# Enable the gem outdated command.
+# This command will list all of your gems that are outdated, so you can easily update them.
+outdated: true
+
+# Explanation of the gemrc file.
+# This file contains configuration settings for RubyGems.
+# The settings in this file will be used by RubyGems when you install, update, or remove gems.
+
