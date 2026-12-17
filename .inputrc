@@ -1,0 +1,27 @@
+
+# Enable vi editing mode for readline lib.
+set editing-mode vi
+
+# Readline's clear-screen sends the terminal's full clear sequence, which wipes the visible screen.
+# Replaced with `clear -x` binding in ~/.config/shell/bash/bash_settings.bash
+#set keymap vi-insert
+#"\C-l": clear-screen
+#set keymap vi-command
+#"\C-l": clear-screen
+
+# Fresh bash 4.3 and readline 6.3
+# Custom prompt mode indicators are now supported
+# in bash 4.4/readline 7.0
+# that adds the \m escape functionality.
+# New user-settable variable, show-mode-in-prompt,
+# adds a characters to the beginning of the prompt
+# indicating the current editing mode.
+set show-mode-in-prompt on
+# Set non-colorful vi mode prompt
+set vi-ins-mode-string (INSERT)•
+set vi-cmd-mode-string (COMMAND)•
+# Set colorful vi mode prompt
+# in Blue color
+set vi-ins-mode-string (\1\e[34;1m\2INSERT\1\e[0m\2)•
+# in Pink color
+set vi-cmd-mode-string (\1\e[35;1m\2COMMAND\1\e[0m\2)•
