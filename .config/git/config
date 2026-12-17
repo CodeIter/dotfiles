@@ -1,11 +1,223 @@
+# .gitconfig or ~/.config/git/config
+#
+# Personalized Git configuration for Muhammad Amin Boubaker
+#
+# This file contains various settings to customize
+# my Git experience,
+# improve workflow efficiency, and maintain code quality.
+#
+# Feel free to adapt and personalize this configuration
+# to your liking.
+
+# User Information
 [user]
 	# Moved user and  email to ~/.config/git/config.local
+
 [include]
 	path = ~/.gitconfig.local
 	path = ~/.config/git/config.local
+
+# Git Workflow
 [init]
 	defaultBranch = main
-[alias]
-	adog = log --all --decorate --oneline --graph
+
 [gui]
 	maxfilesdisplayed = 5000
+
+[core]
+  eol = native
+  autocrlf = input
+  pager = less -RFX
+  editor = vim
+  fsmonitor = true
+[color]
+  ui = true
+[commit]
+  gpgsign = true
+[rebase]
+  autoStash = true
+[branch]
+  autoSetupMerge = always
+[advice]
+  autostash = true
+  commitBeforeMerge = true
+[fetch]
+  prune = true
+  recurseSubmodules = true
+[pull]
+  rebase = true
+[submodule]
+  recurse = true
+[diff]
+  submodule = log
+
+# URL Mapping - Always use SSH URL
+#[url "git@github.com:"]
+#  insteadOf = https://github.com/
+#[url "git@gist.github.com:"]
+#  insteadOf = https://gist.github.com/
+#[url "git@gitlab.com:"]
+#  insteadOf = https://gitlab.com/
+
+[safe]
+  # !!! CAUTION !!! Are you sure! Git security vulnerability!
+  # CVE-2022-24765 (Fixed Git v2.35.2)
+  # SEE : https://stackoverflow.com/a/71904131
+  # SEE : https://github.blog/2022-04-12-git-security-vulnerability-announced
+  # SEE : https://github.com/git-for-windows/git/security/advisories/GHSA-vw2c-22j4-2fh2
+  #
+  # The announcement for CVE-2022-24765 recommends setting
+  # GIT_CEILING_DIRECTORIES to prevent out-of-bounds config
+  # access.
+  # Avoid running Git on multi-user machines when your current
+  # working directory is not within a trusted repository.
+  #
+  # If you are the sole user of your machine 100% of the time,
+  # and your repositories are stored locally, then disabling
+  # this check should, theoretically, pose no increased risk.
+  #
+  # Remember, security is paramount, and disabling safe
+  # directory checks should only be done with full
+  # understanding of the risks involved.
+  #
+  # Starting in Git v2.35.3 and later.
+  # Disable for all directories:
+  #directory = *
+  #
+  # Disable for specific directories:
+  #directory = /path/to/your/directory
+
+# Git Aliases
+[alias]
+
+  # Default operations for a custom `git` wrapper to use
+  branch = branch
+  tag = tag
+  checkout = checkout
+  diff = diff
+  status = status --show-stash
+  commit = commit --signoff
+  fetch = fetch
+  remote = remote
+  push = push
+  pull = pull
+  merge = merge --signoff
+  rebase = rebase --signoff
+  cherry-pick = cherry-pick --signoff
+  reset = reset
+  log = log --show-signature
+
+  # Git one, two or three character aliases shortcut
+  br = branch
+  t = tag
+  tg = tag
+  co = checkout
+  df = diff
+  st = status --show-stash
+  sst = status --show-stash --short
+  ci = commit --signoff
+  ae = commit --signoff --amend
+  f = fetch
+  pl = pull
+  ph = push
+  p = push
+  po = push origin
+  pu = push upstream
+  mg = merge --signoff
+  rb = rebase --signoff
+  cc = cherry-pick --signoff
+  rs = reset
+  lg = log --show-signature
+  ts = tag --sign
+  fa = fetch --all
+  fap = fetch --all --prune
+
+  # Advanced operations
+  remotev = remote -v
+  amend = commit --signoff --amend
+  pick = cherry-pick --signoff
+  porigin = push origin
+  pupstream = push upstream
+  pullam = pull --recurse-submodules
+  headreset = reset HEAD
+  mainreset = reset main
+  originreset = reset origin
+  upstreamreset = reset upstream
+  hardreset = reset --hard
+  softreset = reset --soft
+  mixedreset = reset --mixed
+  tags = tag --sign
+  unstage = reset HEAD --
+  cat = cat-file -t
+  dump = cat-file -p
+  changes = diff --name-only
+  verify = verify-commit HEAD
+  keys = config --get-all user.signingkey
+
+  # Git diff to targets aliases
+  # To index
+  diff-hi = diff --cached # head to index
+  diff-mi = diff --cached main # main to index
+  diff-di = diff --cached dev # dev to index
+  diff-ri = diff --cached origin # origin to index
+  diff-si = diff --cached upstream # upstream to index
+  # To working tree
+  diff-it = diff # index to working tree
+  diff-ht = diff HEAD # HEAD to working tree
+  diff-mt = diff main # main to working tree
+  diff-dt = diff dev # dev to working tree
+  diff-rt = diff origin # origin to working tree
+  diff-st = diff upstream # upstream to working tree
+
+  # Git diff built-in algorithm
+  diffminimal = diff --diff-algorithm=minimal
+  diffpatience = diff --diff-algorithm=patience
+  diffhistogram = diff --diff-algorithm=histogram
+  diffmyers = diff --diff-algorithm=myers
+
+  # Git log aliases
+  logs = log --stat
+  last = log --show-signature -1 HEAD
+  dog = log --decorate --oneline --graph
+  dogs = log --decorate --oneline --graph --stat
+  adog = log --all --decorate --oneline --graph
+  adogs = log --all --decorate --oneline --graph --stat
+  asdog = log --show-signature --all --decorate --oneline --graph
+  asdogs = log --show-signature --all --decorate --oneline --graph --stat
+
+  # Built-in log formats
+  logemail = log --pretty=email
+  logref = log --pretty=reference
+  logoneline = log --pretty=oneline
+  logshort = log --pretty=short
+  logmedium = log --pretty=medium
+  logfull = log --pretty=full
+  logfuller = log --pretty=fuller
+  logmboxrd = log --pretty=mboxrd
+  lograw = log --pretty=raw
+
+  # Custom log formats
+  # format: %h %G? (%ad %cr) %d (%an) %s
+  hist = log --graph --decorate --date=short --pretty=format:'%C(yellow)%h%Creset %C(yellow)%G?%Creset %Cgreen(%ad %cr)%Creset %C(auto)%d%Creset %C(bold blue)(%an)%Creset %s'
+  hista = hist --all
+
+  # Key management
+  export-key = !git --no-pager config --get user.signingkey | xargs -I % sh -c 'gpg --armor --export %'
+  import-key = "!f() { curl -sSL $1 | gpg --import; }; f"
+
+  # List All aliases
+  aliases = !git config --get-regexp ^alias\\. | sed -e s/^alias\\.// -e s/\\ /\\ =\\ /
+
+  # Generate .gitignore usin toptal 's API:
+  # $ git ignore list
+  # $ git ignore vim,node,backup
+  ignore = "!gi() { curl -sL https://www.toptal.com/developers/gitignore/api/$@ ;}; gi"
+
+  # Run git daemon
+  server = "!f() { \\\n  if [ -n \"$GITD_HOST\" ]; then \\\n    if echo \"$GITD_HOST\" | grep -q \":\"; then \\\n      ip=\"${GITD_HOST%:*}\"; \\\n      port=\"${GITD_HOST#*:}\"; \\\n    else \\\n      ip=\"$GITD_HOST\"; \\\n      port=\"${GITD_PORT:-9418}\"; \\\n    fi; \\\n  else \\\n    ip=\"127.0.0.1\"; \\\n    port=\"9418\"; \\\n  fi; \\\n  echo \"* Listening on ${ip}:${port}\"; \\\n  if [ \"$GITD_RW\" = \"1\" ]; then \\\n    echo \"Enabling receive-pack and setting local receive.denyNonFastforwards true\"; \\\n    git config receive.denyNonFastforwards true; \\\n    enable=\"--enable=receive-pack\"; \\\n  else \\\n    enable=\"\"; \\\n  fi; \\\n  sh -xc \"git daemon --reuseaddr --strict-paths --listen=\\\"${ip}\\\" --port=\\\"${port}\\\" --base-path=. --init-timeout=5 --timeout=\\\"${GITD_TIMEOUT:-60}\\\" --max-connections=\\\"${GITD_MAXCON:-1}\\\" --user-path ${enable} --verbose .\"; \\\n}; f"
+
+[receive]
+  denyNonFastforwards = true
+[daemon]
+  uploadpack = false
+  uploadarch = false
