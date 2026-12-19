@@ -4,42 +4,42 @@
 
 # This script is configuration script designed for Termux, an Android terminal emulator.
 
-_oldpwd="$(command pwd)"
+_oldpwd="${PWD}"
 
-if printf '%s' "${PREFIX:-$(pwd)}" |
+if builtin printf '%s' "${PREFIX:-${PWD}}" |
      command grep -qE '^(/storage/emulated/[0-9]+|/data/data/com\.termux[^/]*/files)/?.*$'
 then
 
-  command cd "${PREFIX}" # /data/data/com.termux/files/usr
-  command cd ..          # /data/data/com.termux/files
+  builtin cd "${PREFIX}" # /data/data/com.termux/files/usr
+  builtin cd ..          # /data/data/com.termux/files
 
-  export TERMUX_FS="$(pwd)"
+  export TERMUX_FS="${PWD}"
   export TERMUX_PREFIX="${PREFIX}"
   export TERMUX_HOME_DIR="${HOME}"
 
-  export ROOT_DIR="$(pwd)"
-  export ROOT="$(pwd)"
+  export ROOT_DIR="${PWD}"
+  export ROOT="${PWD}"
 
-  command cd "${TERMUX_HOME_DIR}"
+  builtin cd "${TERMUX_HOME_DIR}"
 
-  export USER="${USER:-$(id -nu || printf -- user)}"
+  export USER="${USER:-$(command id -nu || builtin printf -- user)}"
 
-  cd "${_oldpwd}"
+  builtin cd "${_oldpwd}"
   unset _oldpwd
 
   if [ -z "${EXEC_NEW_SHELL:-}" ] ; then
 
     if command -v termux-chroot 2>&1 >/dev/null ; then
-      export LOGIN_SHELL_CMD="termux-chroot bash -o pipefail -i -l"
+      export LOGIN_SHELL_CMD="command termux-chroot bash -o pipefail -i -l"
     else
-      export LOGIN_SHELL_CMD="bash -o pipefail -i -l"
+      export LOGIN_SHELL_CMD="command bash -o pipefail -i -l"
     fi
 
     # XXX   termux-chroot slow down shell prompt.
     # FIXME UNSOLVED termux-api commands like termux-clipboard-set encounter bug inside termux-chroot unable to run: CANNOT LINK EXECUTABLE "/system/bin/app_process": library "libvideoinfo.so" not found: needed by /system/lib64/libstagefright.so in namespace (default) .
 
     # Comment it to enable termux-chroot .
-    export LOGIN_SHELL_CMD="bash -o pipefail -i -l"
+    export LOGIN_SHELL_CMD="command bash -o pipefail -i -l"
 
     exec env EXEC_NEW_SHELL="done" ${LOGIN_SHELL_CMD}
 
@@ -59,5 +59,5 @@ else
 
 fi
 
-cd "${_oldpwd}"
+builtin cd "${_oldpwd}"
 unset _oldpwd
