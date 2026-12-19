@@ -14,10 +14,3 @@ export PASSWORD_STORE="${HOME}/.password-store"
 
 export SHELL_RC_ROOT_DIR="${SHELL_RC_ROOT_DIR:-${XDG_CONFIG_HOME:-${HOME}/.config}/shell}"
 source "${SHELL_RC_ROOT_DIR}/bashrc"
-
-if [[ -f "$HOME/.asdf/asdf.sh" ]] ; then
-  source "$HOME/.asdf/asdf.sh"
-fi
-if [[ -f "$HOME/.asdf/completions/asdf.bash" ]] ; then
-  source "$HOME/.asdf/completions/asdf.bash"
-fi
