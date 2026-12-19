@@ -1,3 +1,4 @@
+" ~/.vimrc
 
 " ------------------------------------
 " Insrall vim-plug plugins manager
